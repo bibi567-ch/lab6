@@ -8,15 +8,26 @@ use Illuminate\Http\JsonResponse;
 
 class DogController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $dogs = Dog::all();
+        $limit = $request->query('limit');
+        $query = Dog::query();
+        
+        if ($limit && is_numeric($limit)) {
+            $query->limit($limit);
+        }
+        
+        $dogs = $query->get();
         return response()->json($dogs);
     }
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->only(['nombre']); // Solo permite 'nombre'
+        $request->validate([
+            'nombre' => 'required|string|max:50'
+        ]);
+
+        $data = $request->only(['nombre']);
         $dog = Dog::create($data);
         return response()->json($dog, 201);
     }
@@ -25,18 +36,22 @@ class DogController extends Controller
     {
         $dog = Dog::find($id);
         if (!$dog) {
-            return response()->json(['message' => 'Dog not found'], 404);
+            return response()->json(['message' => 'Perro no encontrado'], 404);
         }
         return response()->json($dog);
     }
 
     public function update(Request $request, $id): JsonResponse
     {
+        $request->validate([
+            'nombre' => 'required|string|max:50'
+        ]);
+
         $dog = Dog::find($id);
         if (!$dog) {
-            return response()->json(['message' => 'Dog not found'], 404);
+            return response()->json(['message' => 'Perro no encontrado'], 404);
         }
-        $dog->update($request->only(['nombre'])); // Solo permite actualizar 'nombre'
+        $dog->update($request->only(['nombre']));
         return response()->json($dog);
     }
 
@@ -44,7 +59,7 @@ class DogController extends Controller
     {
         $dog = Dog::find($id);
         if (!$dog) {
-            return response()->json(['message' => 'Dog not found'], 404);
+            return response()->json(['message' => 'Perro no encontrado'], 404);
         }
         $dog->delete();
         return response()->json(null, 204);
